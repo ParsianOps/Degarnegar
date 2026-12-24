@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>دگرنگار | تبدیل نگاره به SVG</title>
+<style>
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Segoe UI', Tahoma, sans-serif;
+  }
+
+  body {
+    min-height: 100vh;
+    background: radial-gradient(circle, #000000 11%, #0066ff 100%);
+    background-attachment: fixed;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    color: #fff;
+  }
+
+  .container {
+    width: 100%;
+    max-width: 900px;
+    background: rgba(0, 0, 0, 0.55);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(0, 102, 255, 0.4);
+    border-radius: 24px;
+    padding: 30px;
+    box-shadow: 0 20px 60px rgba(0, 102, 255, 0.25);
+  }
+
+  /* ---------- Header / Logo ---------- */
+  .brand {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    margin-bottom: 4px;
+  }
+
+  .logo {
+    width: 60px;
+    height: 60px;
+    flex-shrink: 0;
+    filter: drop-shadow(0 4px 14px rgba(0, 102, 255, 0.5));
+  }
+
+  h1 {
+    font-size: 2.4rem;
+    margin-bottom: 6px;
+    background: linear-gradient(90deg, #0066ff, #66b3ff, #0066ff);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    letter-spacing: 2px;
+  }
+
+  .subtitle {
+    text-align: center;
+    color: #66b3ff;
+    font-size: 0.95rem;
+    margin-bottom: 24px;
+    opacity: 0.85;
+  }
+
+  .drop-zone {
+    border: 2px dashed rgba(0, 102, 255, 0.6);
+    border-radius: 18px;
+    padding: 45px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    background: rgba(0, 102, 255, 0.05);
+  }
+
+  .drop-zone:hover, .drop-zone.dragover {
+    border-color: #0066ff;
+    background: rgba(0, 102, 255, 0.15);
+    transform: scale(1.01);
+  }
+
+  .drop-zone svg {
+    width: 60px;
+    height: 60px;
+    stroke: #0066ff;
+    margin-bottom: 12px;
+  }
+
+  .drop-zone p {
+    font-size: 1.1rem;
+    color: #99ccff;
+  }
+
+  .drop-zone small {
+    display: block;
+    margin-top: 8px;
+    color: #4488cc;
+    font-size: 0.85rem;
+  }
+
+  input[type="file"] {
+    display: none;
+  }
+
+  .controls {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-top: 22px;
+  }
+
+  button {
+    padding: 12px 26px;
+    border: none;
+    border-radius: 12px;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    background: linear-gradient(135deg, #0066ff, #3399ff);
+    color: #fff;
+    box-shadow: 0 6px 20px rgba(0, 102, 255, 0.4);
+  }
+
+  button:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 28px rgba(0, 102, 255, 0.6);
+  }
+
+  button:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  button.secondary {
+    background: rgba(0, 102, 255, 0.15);
+    color: #0066ff;
+    border: 1px solid rgba(0, 102, 255, 0.5);
+    box-shadow: none;
+  }
+
+  button.secondary:hover:not(:disabled) {
+    background: rgba(0, 102, 255, 0.3);
+  }
+
+  .preview-area {
+    margin-top: 24px;
+    display: none;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+
+  .preview-area.show {
+    display: grid;
+  }
+
+  .preview-box {
+    background: rgba(0, 0, 0, 0.4);
+    border: 1px solid rgba(0, 102, 255, 0.3);
+    border-radius: 14px;
+    padding: 14px;
+    text-align: center;
+  }
+
+  .preview-box h3 {
+    font-size: 0.9rem;
+    color: #66b3ff;
+    margin-bottom: 10px;
+    font-weight: 500;
+  }
+
+  .preview-box img, .preview-box object {
+    max-width: 100%;
+    max-height: 260px;
+    border-radius: 8px;
+    display: block;
+    margin: 0 auto;
+  }
+
+  .status {
+    margin-top: 18px;
+    text-align: center;
+    font-size: 0.9rem;
+    min-height: 22px;
+    color: #99ccff;
+  }
+
+  .status.error {
+    color: #ff5555;
+  }
+
+  .status.success {
+    color: #66ff88;
+  }
+
+  .spinner {
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    border: 2px solid rgba(0, 102, 255, 0.3);
+    border-top-color: #0066ff;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    vertical-align: middle;
+    margin-left: 6px;
+  }
+
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+
+  /* ---------- Social Footer ---------- */
+  .social-footer {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 16px;
+    margin-top: 28px;
+    padding-top: 20px;
+    border-top: 1px solid rgba(0, 102, 255, 0.25);
+  }
+
+  .social-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    color: #99ccff;
+    background: rgba(0, 102, 255, 0.08);
+    border: 1px solid rgba(0, 102, 255, 0.3);
+    transition: all 0.25s ease;
+    text-decoration: none;
+  }
+
+  .social-icon svg {
+    width: 24px;
+    height: 24px;
+  }
+
+  .social-icon:hover {
+    transform: translateY(-3px);
+  }
+
+  .social-icon.telegram:hover {
+    background: rgba(0, 136, 204, 0.35);
+    border-color: #0088cc;
+    color: #fff;
+    box-shadow: 0 8px 20px rgba(0, 136, 204, 0.45);
+  }
+
+  .social-icon.github:hover {
+    background: rgba(255, 255, 255, 0.18);
+    border-color: #ffffff;
+    color: #fff;
+    box-shadow: 0 8px 20px rgba(255, 255, 255, 0.25);
+  }
+
+  @media (max-width: 650px) {
+    .preview-area.show { grid-template-columns: 1fr; }
+    h1 { font-size: 1.8rem; }
+    .logo { width: 48px; height: 48px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <!-- ===== Logo and Title ===== -->
+  <div class="brand">
+    <svg class="logo" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="لوگوی دگرنگار">
+      <defs>
+        <radialGradient id="lg" cx="50%" cy="50%" r="60%">
+          <stop offset="11%" stop-color="#000000"/>
+          <stop offset="100%" stop-color="#0066ff"/>
+        </radialGradient>
+      </defs>
+
+      <!-- gradient circle -->
+      <circle cx="60" cy="60" r="50" fill="url(#lg)"/>
+
+      <!-- logo -->
+      <path d="M78 38 H52 C40 38 32 46 32 58 C32 70 40 78 52 78 H68"
+            fill="none" stroke="#ffffff" stroke-width="9"
+            stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="78" cy="78" r="5" fill="#ffffff"/>
+    </svg>
+
+    <h1>دگرنگار</h1>
+  </div>
+
+  <p class="subtitle">فایل‌های نگاره را به بردار (SVG) تبدیل کن</p>
+
+  <div class="drop-zone" id="dropZone">
+    <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+      <polyline points="17 8 12 3 7 8"/>
+      <line x1="12" y1="3" x2="12" y2="15"/>
+    </svg>
+    <p>نگاره را اینجا رها کن یا کلیک کن</p>
+    <small>PNG · JPG · WEBP · GIF · BMP · SVG</small>
+    <input type="file" id="fileInput" accept="image/*">
+  </div>
+
+  <div class="controls">
+    <button id="convertBtn" disabled>تبدیل به SVG</button>
+    <button id="downloadBtn" class="secondary" disabled>دانلود SVG</button>
+    <button id="resetBtn" class="secondary">پاک‌سازی</button>
+  </div>
+
+  <div class="preview-area" id="previewArea">
+    <div class="preview-box">
+      <h3>نگاره اصلی</h3>
+      <img id="originalPreview" alt="original">
+    </div>
+    <div class="preview-box">
+      <h3>خروجی SVG</h3>
+      <img id="svgPreview" alt="svg output">
+    </div>
+  </div>
+
+  <div class="status" id="status"></div>
+
+  <!-- ===== Social Footer ===== -->
+  <div class="social-footer">
+    <a class="social-icon telegram"
+       href="https://t.me/Parsian_ops"
+       target="_blank" rel="noopener noreferrer"
+       title="تلگرام: @Parsian_ops"
+       aria-label="تلگرام">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/>
+      </svg>
+    </a>
+
+    <a class="social-icon github"
+       href="https://github.com/parsianOps"
+       target="_blank" rel="noopener noreferrer"
+       title="گیت‌هاب: @parsianOps"
+       aria-label="گیت‌هاب">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/>
+      </svg>
+    </a>
+  </div>
+</div>
+
+<script>
+const dropZone = document.getElementById('dropZone');
+const fileInput = document.getElementById('fileInput');
+const convertBtn = document.getElementById('convertBtn');
+const downloadBtn = document.getElementById('downloadBtn');
+const resetBtn = document.getElementById('resetBtn');
+const previewArea = document.getElementById('previewArea');
+const originalPreview = document.getElementById('originalPreview');
+const svgPreview = document.getElementById('svgPreview');
+const statusEl = document.getElementById('status');
+
+let currentFile = null;
+let svgString = null;
+
+// ---------- Drag & Drop ----------
+dropZone.addEventListener('click', () => fileInput.click());
+
+dropZone.addEventListener('dragover', (e) => {
+  e.preventDefault();
+  dropZone.classList.add('dragover');
+});
+
+dropZone.addEventListener('dragleave', () => {
+  dropZone.classList.remove('dragover');
+});
+
+dropZone.addEventListener('drop', (e) => {
+  e.preventDefault();
+  dropZone.classList.remove('dragover');
+  const file = e.dataTransfer.files[0];
+  if (file) handleFile(file);
+});
+
+fileInput.addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if (file) handleFile(file);
+});
+
+// ---------- Handle File ----------
+function handleFile(file) {
+  if (!file.type.startsWith('image/')) {
+    setStatus('لطفاً یک فایل نگاره‌ای انتخاب کن.', 'error');
+    return;
+  }
+
+  currentFile = file;
+  svgString = null;
+  downloadBtn.disabled = true;
+  convertBtn.disabled = false;
+
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    originalPreview.src = e.target.result;
+    previewArea.classList.add('show');
+    svgPreview.src = '';
+    setStatus('نگاره بارگذاری شد. روی «تبدیل به SVG» بزن.');
+  };
+  reader.readAsDataURL(file);
+}
+
+// ---------- Convert to SVG ----------
+convertBtn.addEventListener('click', async () => {
+  if (!currentFile) return;
+
+  convertBtn.disabled = true;
+  downloadBtn.disabled = true;
+  setStatus('در حال تبدیل... <span class="spinner"></span>');
+
+  try {
+    const dataUrl = await fileToDataURL(currentFile);
+    const img = await loadImage(dataUrl);
+    const w = img.naturalWidth || img.width;
+    const h = img.naturalHeight || img.height;
+
+    const palette = await extractPalette(dataUrl, img);
+    svgString = buildSVG(dataUrl, w, h, palette);
+
+    const blob = new Blob([svgString], { type: 'image/svg+xml' });
+    const url = URL.createObjectURL(blob);
+    svgPreview.src = url;
+
+    downloadBtn.disabled = false;
+    setStatus('تبدیل با موفقیت انجام شد ✓', 'success');
+  } catch (err) {
+    console.error(err);
+    setStatus('خطا در تبدیل: ' + err.message, 'error');
+  } finally {
+    convertBtn.disabled = false;
+  }
+});
+
+// ---------- Helpers ----------
+function fileToDataURL(file) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(r.result);
+    r.onerror = () => reject(new Error('خواندن فایل ناموفق بود'));
+    r.readAsDataURL(file);
+  });
+}
+
+function loadImage(src) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error('بارگذاری نگاره ناموفق بود'));
+    img.src = src;
+  });
+}
+
+function extractPalette(dataUrl, img) {
+  return new Promise((resolve) => {
+    const canvas = document.createElement('canvas');
+    const size = 64;
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(img, 0, 0, size, size);
+    const data = ctx.getImageData(0, 0, size, size).data;
+
+    const buckets = {};
+    for (let i = 0; i < data.length; i += 4) {
+      const r = data[i], g = data[i+1], b = data[i+2], a = data[i+3];
+      if (a < 128) continue;
+      const key = `${Math.round(r/32)}_${Math.round(g/32)}_${Math.round(b/32)}`;
+      if (!buckets[key]) buckets[key] = { r: 0, g: 0, b: 0, count: 0 };
+      buckets[key].r += r;
+      buckets[key].g += g;
+      buckets[key].b += b;
+      buckets[key].count++;
+    }
+
+    const colors = Object.values(buckets)
+      .map(b => ({
+        r: Math.round(b.r / b.count),
+        g: Math.round(b.g / b.count),
+        b: Math.round(b.b / b.count),
+        count: b.count
+      }))
+      .sort((a, b) => b.count - a.count);
+
+    resolve(colors.slice(0, 6));
+  });
+}
+
+function rgbToHex(r, g, b) {
+  return '#' + [r, g, b].map(x => x.toString(16).padStart(2, '0')).join('');
+}
+
+function buildSVG(dataUrl, w, h, palette) {
+  const colors = palette.length ? palette : [{r:0,g:0,b:0},{r:0,g:102,b:255}];
+  const c1 = rgbToHex(colors[0].r, colors[0].g, colors[0].b);
+  const c2 = colors[1] ? rgbToHex(colors[1].r, colors[1].g, colors[1].b) : '#0066ff';
+  const c3 = colors[2] ? rgbToHex(colors[2].r, colors[2].g, colors[2].b) : '#66b3ff';
+
+  const stops = palette.map((c, i) => {
+    const offset = palette.length === 1 ? 0 : (i / (palette.length - 1) * 100).toFixed(1);
+    return `<stop offset="${offset}%" stop-color="${rgbToHex(c.r, c.g, c.b)}"/>`;
+  }).join('');
+
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg"
+     xmlns:xlink="http://www.w3.org/1999/xlink"
+     width="${w}" height="${h}"
+     viewBox="0 0 ${w} ${h}">
+  <defs>
+    <!-- Radial gradient extracted from the image palette -->
+    <radialGradient id="degargarGradient" cx="50%" cy="50%" r="75%">
+      ${stops}
+    </radialGradient>
+
+    <!-- Fallback linear gradient -->
+    <linearGradient id="degargarLinear" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="${c1}"/>
+      <stop offset="50%" stop-color="${c2}"/>
+      <stop offset="100%" stop-color="${c3}"/>
+    </linearGradient>
+
+    <clipPath id="imgClip">
+      <rect width="${w}" height="${h}"/>
+    </clipPath>
+  </defs>
+
+  <!-- Background gradient layer (preserves the gradient) -->
+  <rect width="${w}" height="${h}" fill="url(#degargarGradient)"/>
+
+  <!-- Embedded raster image, blended so the gradient remains visible -->
+  <image href="${dataUrl}"
+         x="0" y="0"
+         width="${w}" height="${h}"
+         preserveAspectRatio="xMidYMid slice"
+         clip-path="url(#imgClip)"
+         style="mix-blend-mode: normal; opacity: 0.92;"/>
+
+  <!-- Subtle gradient overlay to keep the gradient feel -->
+  <rect width="${w}" height="${h}"
+        fill="url(#degargarLinear)"
+        opacity="0.18"/>
+</svg>`;
+}
+
+// ---------- Download ----------
+downloadBtn.addEventListener('click', () => {
+  if (!svgString) return;
+  const blob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const baseName = (currentFile?.name || 'image').replace(/\.[^.]+$/, '');
+  a.href = url;
+  a.download = `${baseName}-degargar.svg`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  setStatus('فایل SVG دانلود شد ✓', 'success');
+});
+
+// ---------- Reset ----------
+resetBtn.addEventListener('click', () => {
+  currentFile = null;
+  svgString = null;
+  fileInput.value = '';
+  originalPreview.src = '';
+  svgPreview.src = '';
+  previewArea.classList.remove('show');
+  convertBtn.disabled = true;
+  downloadBtn.disabled = true;
+  setStatus('');
+});
+
+function setStatus(msg, type = '') {
+  statusEl.innerHTML = msg;
+  statusEl.className = 'status' + (type ? ' ' + type : '');
+}
+</script>
+</body>
+</html>
