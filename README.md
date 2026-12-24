@@ -7,4 +7,4 @@
 # اجرا
 
 آماده اجرا روی صفحه زیر👇
-https://parsianops.github.io/degarnegar
+https://parsianops.github.io/Degarnegar/
